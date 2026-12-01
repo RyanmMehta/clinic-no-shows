@@ -40,5 +40,7 @@ The 70/30 split uses a fixed random seed (42) and keeps the no-show rate the sam
 | `table_test_fit.png` | Table image: test confusion matrix and metrics |
 | `table_train_vs_test.png` | Table image: v1 training vs test accuracy |
 | `table_value.png` | Table image: value of each plan |
+| `tree_v1_slide.png` | Compact tree for slides: each leaf's decision and no-show rate |
+| `table_test_fit_slide.png`, `table_value_slide.png` | Narrower versions of the two tables, sized for slides |
 
 All charts and table images are drawn by `analysis.py` (bottom of the file).

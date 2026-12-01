@@ -252,6 +252,59 @@ fig.tight_layout()
 fig.savefig(OUT / "tree_v1.png", dpi=200)
 plt.close(fig)
 
+# Compact tree for a half-slide: plain labels, one box per node
+fig, ax = plt.subplots(figsize=(7.2, 5.4))
+ax.axis("off")
+plain = {"prior_no_shows": "Prior no-shows", "sms_reminder": "SMS reminder", "age": "Age"}
+leaf_order = sorted(LEAF_NUMBER, key=LEAF_NUMBER.get)
+pos = {}
+
+
+def place(node, y):
+    """Leaves spaced evenly left to right; each split sits above the middle of its children."""
+    if t.feature[node] < 0:
+        pos[node] = (leaf_order.index(node), y)
+    else:
+        place(t.children_left[node], y - 1)
+        place(t.children_right[node], y - 1)
+        pos[node] = ((pos[t.children_left[node]][0] + pos[t.children_right[node]][0]) / 2, y)
+
+
+place(0, 0)
+leaf_y = min(y for _, y in pos.values())
+for node in leaf_order:  # all leaves on the bottom row
+    pos[node] = (pos[node][0], leaf_y)
+for node, (x, y) in pos.items():
+    if t.feature[node] >= 0:
+        for child, lab in ((t.children_left[node], "yes"), (t.children_right[node], "no")):
+            cx, cy = pos[child]
+            ax.plot([x, cx], [y - 0.28, cy + 0.28], color=MUTED, lw=1, zorder=0)
+            ax.text(x + (cx - x) * 0.35 + (-0.2 if lab == "yes" else 0.2), y - 0.28 + (cy - y) * 0.35,
+                    lab, ha="center", va="center", fontsize=9, color=MUTED)
+    shows, no_shows = (t.value[node][0] * t.n_node_samples[node]).round().astype(int)
+    n = shows + no_shows
+    if t.feature[node] >= 0:
+        name, thr = FEATURES[t.feature[node]], t.threshold[node]
+        question = {"sms_reminder": "No SMS reminder?",
+                    "age": f"Age ≤ {int(thr)}?"}.get(
+            name, "No prior no-shows?" if thr < 1 else f"Prior no-shows ≤ {int(thr)}?")
+        label, color = f"{question}\n{n} appts\n{no_shows / n:.0%} no-show", INK
+        box = dict(boxstyle="round,pad=0.35", fc="white", ec=MUTED)
+    else:
+        decision = "OVERBOOK" if no_shows > shows else "HOLD"
+        label = f"Leaf {LEAF_NUMBER[node]}\n{decision}\n{n} appts · {no_shows / n:.0%}"
+        color = "white" if decision == "OVERBOOK" else INK
+        box = dict(boxstyle="round,pad=0.35", fc=ACCENT if decision == "OVERBOOK" else "#f2f2f2",
+                   ec=ACCENT if decision == "OVERBOOK" else MUTED)
+    ax.text(x, y, label, ha="center", va="center", fontsize=9.5, color=color, bbox=box, linespacing=1.3)
+ax.text(-0.5, leaf_y - 0.62, "Leaf: training appointments · share that were no-shows",
+        fontsize=8.5, color=MUTED, ha="left")
+ax.set_xlim(-0.6, len(leaf_order) - 0.4)
+ax.set_ylim(leaf_y - 0.75, 0.45)
+fig.tight_layout()
+fig.savefig(OUT / "tree_v1_slide.png", dpi=250)
+plt.close(fig)
+
 # Confusion matrices side by side
 fig, axes = plt.subplots(1, 2, figsize=(10, 4.4))
 cell_names = [["Held, came\n$0", "Overbooked, came\n−$60"],
@@ -339,6 +392,24 @@ table_image(
     + [["Difference", dollars(v1_v.total_on_test - base_v.total_on_test), f"+${gain_per_appt:.2f}",
         dollars(gain_per_appt * APPOINTMENTS_PER_YEAR)]],
     OUT / "table_value.png", bold_last=True, col_widths=[0.34, 0.16, 0.22, 0.28], width=10,
+)
+
+# Narrower versions of the two main tables, sized for half a slide
+table_image(
+    ["Test (120)", "TN", "FP", "FN", "TP", "Accuracy", "Precision", "Recall"],
+    [["Baseline" if i == 0 else "v1 tree", r.TN, r.FP, r.FN, r.TP, pct(r.accuracy), pct(r.precision), pct(r.recall)]
+     for i, (_, r) in enumerate(results.iterrows())],
+    OUT / "table_test_fit_slide.png",
+    col_widths=[0.2, 0.07, 0.07, 0.07, 0.07, 0.17, 0.17, 0.14], width=7.6,
+)
+table_image(
+    ["Test (120)", "Total", "Per appt", "Per year"],
+    [["Baseline" if i == 0 else "v1 tree", dollars(r.total_on_test),
+      f"{'−' if r.per_appointment < 0 else '+'}${abs(r.per_appointment):.2f}", dollars(r.per_year)]
+     for i, (_, r) in enumerate(value.iterrows())]
+    + [["Difference", dollars(v1_v.total_on_test - base_v.total_on_test), f"+${gain_per_appt:.2f}",
+        dollars(gain_per_appt * APPOINTMENTS_PER_YEAR)]],
+    OUT / "table_value_slide.png", bold_last=True, col_widths=[0.28, 0.22, 0.22, 0.28], width=5.6,
 )
 
 log("\nSaved charts and tables to outputs/")
