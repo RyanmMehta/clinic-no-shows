@@ -1,0 +1,52 @@
+Data: 400 appointments, 8 columns, 91 no-shows (22.8%)
+Split (stratified on no-show, seed 42): 280 training (22.9% no-shows), 120 test (22.5% no-shows)
+
+v1 tree (depth 3, min 10 appointments per leaf). weights = [shows, no-shows] in training:
+|--- prior_no_shows <= 2.50
+|   |--- sms_reminder <= 0.50
+|   |   |--- prior_no_shows <= 0.50
+|   |   |   |--- weights: [46.00, 10.00] class: 0
+|   |   |--- prior_no_shows >  0.50
+|   |   |   |--- weights: [23.00, 29.00] class: 1
+|   |--- sms_reminder >  0.50
+|   |   |--- age <= 18.50
+|   |   |   |--- weights: [9.00, 5.00] class: 0
+|   |   |--- age >  18.50
+|   |   |   |--- weights: [136.00, 5.00] class: 0
+|--- prior_no_shows >  2.50
+|   |--- weights: [2.00, 15.00] class: 1
+
+Splits, root first (level, feature, threshold):
+  level 0: prior_no_shows <= 2.5
+  level 1: sms_reminder <= 0.5
+  level 2: prior_no_shows <= 0.5
+  level 2: age <= 18.5
+
+Feature importance (share of the tree's total improvement):
+prior_no_shows      0.627
+sms_reminder        0.302
+age                 0.071
+lead_time_days      0.000
+distance_miles      0.000
+new_patient         0.000
+appointment_hour    0.000
+Features the tree never splits on: lead_time_days, distance_miles, new_patient, appointment_hour
+
+Test appointments (120), no-show = positive class:
+              model  TN  FP  FN  TP  accuracy  precision   recall
+Baseline (all show)  93   0  27   0  0.775000        NaN 0.000000
+            v1 tree  86   7   7  20  0.883333   0.740741 0.740741
+Precision for the baseline is n/a: it never predicts a no-show.
+
+v1 accuracy: training 83.9%, test 88.3% (gap -4.4%; a much higher training number would mean memorizing)
+
+Decisions for upcoming appointments:
+  D: leaf 2 via prior_no_shows <= 2.5 -> sms_reminder <= 0.5 -> prior_no_shows > 0.5
+     training appointments in this leaf: 52 (29 no-shows, 56%) -> OVERBOOK
+  E: leaf 4 via prior_no_shows <= 2.5 -> sms_reminder > 0.5 -> age > 18.5
+     training appointments in this leaf: 141 (5 no-shows, 4%) -> HOLD
+
+Value on the 120 test appointments (assumed volume 20/day x 250 days = 5,000/year):
+  Baseline (all show)        total  −$3,240   per appointment -27.00   per year −$135,000
+  v1 tree                    total  −$1,260   per appointment -10.50   per year −$52,500
+  v1 minus baseline: +16.50 per appointment, +$82,500 per year

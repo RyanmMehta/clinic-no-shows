@@ -1,0 +1,13 @@
+|--- prior_no_shows <= 2.50
+|   |--- sms_reminder <= 0.50
+|   |   |--- prior_no_shows <= 0.50
+|   |   |   |--- weights: [46.00, 10.00] class: 0
+|   |   |--- prior_no_shows >  0.50
+|   |   |   |--- weights: [23.00, 29.00] class: 1
+|   |--- sms_reminder >  0.50
+|   |   |--- age <= 18.50
+|   |   |   |--- weights: [9.00, 5.00] class: 0
+|   |   |--- age >  18.50
+|   |   |   |--- weights: [136.00, 5.00] class: 0
+|--- prior_no_shows >  2.50
+|   |--- weights: [2.00, 15.00] class: 1

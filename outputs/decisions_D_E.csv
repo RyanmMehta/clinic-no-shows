@@ -1,0 +1,3 @@
+appointment,lead_time_days,prior_no_shows,age,distance_miles,sms_reminder,new_patient,appointment_hour,leaf,path,leaf_training_appts,leaf_no_shows,leaf_no_show_rate,decision
+D,21,1,27,9.5,0,1,15,2,prior_no_shows <= 2.5 -> sms_reminder <= 0.5 -> prior_no_shows > 0.5,52,29,0.558,overbook
+E,3,0,61,2.0,1,0,9,4,prior_no_shows <= 2.5 -> sms_reminder > 0.5 -> age > 18.5,141,5,0.035,hold
